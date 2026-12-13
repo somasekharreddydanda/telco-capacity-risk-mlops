@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TelcoGuard — Failure Risk, LSTM Capacity &amp; Drift MLOps</title>
+  <style>
+    body { margin:0; font-family:Inter, Segoe UI, sans-serif; background:#090e1c; color:#e2e8f0; }
+    header { padding:16px 24px; background:#0f172a; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; }
+    main { max-width:1200px; margin:20px auto; padding:0 18px; display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .card { background:#111c33; border:1px solid #243356; border-radius:10px; padding:16px; }
+    button { background:#3b82f6; color:#fff; border:0; border-radius:6px; padding:9px 14px; font-weight:600; cursor:pointer; }
+    pre { background:#0b1122; padding:10px; border-radius:6px; overflow-x:auto; font-size:0.78rem; border:1px solid #223055; white-space:pre-wrap; }
+    @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>TelcoGuard MLOps — Failure Risk, PyTorch LSTM Forecasting &amp; Drift Monitor</strong></div>
+    <div id="hdr" style="color:#93c5fd;font-size:0.85rem;">Loading...</div>
+  </header>
+  <main>
+    <section class="card">
+      <h3>Calibrated Risk Score &amp; Rolling-Origin Backtest Report</h3>
+      <button onclick="loadReport()">Refresh Evaluation &amp; Drift Report</button>
+      <pre id="repOut">Loading MLOps report...</pre>
+    </section>
+    <section class="card">
+      <h3>Live Scoring &amp; Latest Batch Risk Alerts</h3>
+      <button onclick="scoreDegraded()" style="background:#f59e0b;color:#111;">Score Degraded Precursor Link</button>
+      <pre id="predOut">Click button to test calibrated XGBoost failure-risk endpoint.</pre>
+      <pre id="batchOut">Loading latest batch predictions...</pre>
+    </section>
+  </main>
+  <script>
+    async function loadReport() {
+      const h = await (await fetch('/health')).json();
+      document.getElementById('hdr').textContent = `Risk Model Loaded: ${h.risk_model_loaded}`;
+      const rep = await (await fetch('/api/v1/mlops/report')).json();
+      document.getElementById('repOut').textContent = JSON.stringify(rep, null, 2);
+      const b = await (await fetch('/api/v1/batch/latest')).json();
+      document.getElementById('batchOut').textContent = JSON.stringify(b, null, 2);
+    }
+    async function scoreDegraded() {
+      const res = await (await fetch('/api/v1/risk/predict', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          utilization_pct:88.5, error_count:24, crc_errors:16, optical_rx_dbm:-14.2,
+          temperature_c:61.0, util_lag_1h:84.0, util_lag_6h:72.0, util_lag_24h:55.0,
+          util_roll_mean_12h:78.0, util_roll_std_24h:9.4, util_trend_6h:16.5,
+          error_roll_sum_12h:88, crc_roll_sum_24h:62, temp_delta_6h:10.5, optical_delta_12h:-4.6
+        })
+      })).json();
+      document.getElementById('predOut').textContent = JSON.stringify(res, null, 2);
+    }
+    loadReport();
+  </script>
+</body>
+</html>

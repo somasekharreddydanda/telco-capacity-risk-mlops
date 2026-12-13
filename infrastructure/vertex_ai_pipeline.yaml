@@ -1,0 +1,21 @@
+# Vertex AI Custom Training & Batch Scoring Pipeline Blueprint
+display_name: telco-capacity-risk-mlops-pipeline
+project: your-gcp-project-id
+region: us-central1
+components:
+  - name: bigquery-feature-extract
+    sql: sql/bigquery/chronological_features.sql
+    split_policy: chronological_embargo_24h
+  - name: failure-risk-xgboost-train
+    image: gcr.io/your-gcp-project-id/telco-capacity-risk-mlops:latest
+    command: ["python", "-m", "pipelines.train_and_register"]
+    model_registry_name: telco-failure-risk-xgb
+    promotion_gate:
+      min_pr_auc: 0.65
+      max_ece: 0.08
+  - name: scheduled-batch-scoring-and-drift
+    schedule: "0 * * * *"
+    command: ["python", "-m", "pipelines.batch_inference"]
+    drift_alerts:
+      psi_warn: 0.10
+      psi_alert: 0.25
