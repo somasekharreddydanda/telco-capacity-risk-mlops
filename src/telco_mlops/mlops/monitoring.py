@@ -109,20 +109,29 @@ def log_and_register_models(
 
     lstm_mae = forecast_metrics["mean_metrics"]["pytorch_lstm"]["mae"]
     naive_mae = forecast_metrics["mean_metrics"]["seasonal_naive"]["mae"]
+    ridge_mae = forecast_metrics["mean_metrics"].get("ridge_lag", {}).get("mae")
     pr_auc = risk_metrics["pr_auc_test"]
     ece = risk_metrics["calibrated_ece"]
 
-    promote_risk = pr_auc >= 0.65 and ece <= 0.08
-    promote_lstm = lstm_mae < naive_mae
+    candidates = {"seasonal_naive": naive_mae, "pytorch_lstm": lstm_mae}
+    if ridge_mae is not None:
+        candidates["ridge_lag"] = ridge_mae
+    best_forecaster = min(candidates, key=lambda k: candidates[k])
 
-    with mlflow.start_run(run_name="risk-xgb-and-capacity-lstm") as run:
+    promote_risk = pr_auc >= 0.65 and ece <= 0.08
+    promote_lstm = best_forecaster == "pytorch_lstm" and lstm_mae < naive_mae
+
+    with mlflow.start_run(run_name="risk-xgb-and-capacity-forecast") as run:
         mlflow.log_params(risk_metrics["best_params"])
         mlflow.log_metric("risk_pr_auc", pr_auc)
         mlflow.log_metric("risk_roc_auc", risk_metrics["roc_auc_test"])
         mlflow.log_metric("risk_calibrated_ece", ece)
         mlflow.log_metric("lstm_backtest_mae", lstm_mae)
         mlflow.log_metric("seasonal_naive_mae", naive_mae)
+        if ridge_mae is not None:
+            mlflow.log_metric("ridge_lag_mae", ridge_mae)
         mlflow.set_tag("risk_promotion_stage", "Production" if promote_risk else "Staging")
+        mlflow.set_tag("best_forecaster_model", best_forecaster)
         mlflow.set_tag("lstm_promotion_stage", "Production" if promote_lstm else "Staging")
         mlflow.log_artifacts(str(risk_dir), artifact_path="risk_model")
         mlflow.log_artifacts(str(lstm_dir), artifact_path="lstm_model")
@@ -131,10 +140,12 @@ def log_and_register_models(
     return {
         "mlflow_run_id": run_id,
         "risk_stage": "Production" if promote_risk else "Staging",
+        "best_forecaster_model": best_forecaster,
         "lstm_stage": "Production" if promote_lstm else "Staging",
         "gate_checks": {
             "risk_pr_auc_ge_0_65": pr_auc >= 0.65,
             "risk_ece_le_0_08": ece <= 0.08,
             "lstm_beats_seasonal_naive": lstm_mae < naive_mae,
+            "lstm_is_overall_winner": promote_lstm,
         },
     }

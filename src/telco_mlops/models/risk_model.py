@@ -134,6 +134,7 @@ class FailureRiskPipeline:
         val_df: pd.DataFrame,
         test_df: pd.DataFrame,
         n_trials: int = 10,
+        alert_threshold: float = 0.40,
     ) -> dict[str, Any]:
         x_tr = train_df[self.feature_cols].to_numpy(dtype=np.float32)
         y_tr = train_df["failure_within_24h"].to_numpy(dtype=int)
@@ -192,7 +193,7 @@ class FailureRiskPipeline:
 
         raw_brier, raw_ece = compute_brier_and_ece(y_te, te_raw)
         cal_brier, cal_ece = compute_brier_and_ece(y_te, te_cal)
-        lead_stats = compute_actionable_lead_time_hours(test_df, te_cal, threshold=0.40)
+        lead_stats = compute_actionable_lead_time_hours(test_df, te_cal, threshold=alert_threshold)
 
         return {
             "split_sizes": {"train": len(train_df), "val": len(val_df), "test": len(test_df)},
