@@ -1,5 +1,12 @@
 # TelcoGuard MLOps — Predictive Network Failure-Risk Scoring, LSTM Capacity Forecasting & Drift Monitoring
 
+**How can we forecast capacity and flag failure risk without using future data?**
+
+After generating telemetry, run `python -m pipelines.train_and_register`. Compare `drift_baseline_test` with `drift_simulated_shift` in `reports/mlops_training_and_eval_report.json`. The simulated shift tests whether monitoring responds to a controlled change.
+
+[Read the evaluation code](pipelines/train_and_register.py) · [Explore my other AI projects](https://github.com/somasekharreddydanda)
+
+
 > End-to-end MLOps platform for leakage-free chronological telemetry feature engineering, calibrated failure-risk scoring (Optuna-tuned XGBoost + Platt scaling), rolling-origin time-series forecasting (PyTorch LSTM vs. Ridge & Seasonal-Naive baselines), MLflow tracking/promotion gates, data-quality contracts, and PSI/KS production drift monitoring.
 
 ---
